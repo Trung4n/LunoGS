@@ -1,0 +1,17 @@
+# rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml
+# (main model, D150) without the CUDA graphs: the tracking iteration and the
+# colour refinement run through render() as before D133 / D136. Same model,
+# same losses; only slower. The per-pixel arm of the shading-order ablation
+# (docs/DECISIONS.md D151): its per-Gaussian arm (`_pergauss`) cannot run in
+# the graphs, so both arms run without them.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Training:
+  cuda_graph_iteration:
+    _replace: true
+    enabled: false
+
+Results:
+  color_refinement_graph:
+    _replace: true
+    enabled: false

@@ -260,6 +260,8 @@ def test_light_config_set():
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_refresh.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_thick.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nograph.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_pergauss.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p64_parallel_fused.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p8_parallel_fused.yaml",
         "rgbd_lambert_calib_ambgrid_sparse.yaml",

@@ -411,18 +411,20 @@ def extract_run_zip(path, runs_dir=RUNS_DIR):
         if outside:
             raise ValueError(f"{path}: not a run zip (utils/record_zip.py): entries outside {name}/, "
                              f"e.g. {outside[:3]}")
-        if f"{name}/record/meta.json" not in members:
-            raise ValueError(f"{path}: no {name}/record/meta.json in the zip (run slam.py with --record)")
-        # Extracted beside the destination, then renamed: an interrupted
-        # extraction never leaves a half folder that looks like a run.
-        tmp = os.path.join(runs_dir, f".extracting_{name}")
-        shutil.rmtree(tmp, ignore_errors=True)
-        z.extractall(tmp)
-    os.makedirs(runs_dir, exist_ok=True)
-    if os.path.isdir(dest):  # a half folder from before (no record/meta.json)
-        shutil.rmtree(dest)
-    os.replace(os.path.join(tmp, name), dest)
-    shutil.rmtree(tmp, ignore_errors=True)
+        meta = f"{name}/record/meta.json"
+        if meta not in members:
+            raise ValueError(f"{path}: no {meta} in the zip (run slam.py with --record)")
+        if os.path.isdir(dest):  # a half folder from before (no record/meta.json)
+            shutil.rmtree(dest)
+        # Straight into the destination, record/meta.json last: a folder is a
+        # run only once that file exists, so an interrupted extraction never
+        # looks like one (and is redone). No folder rename: on /mnt/<drive>
+        # Windows refuses to rename a freshly written tree while a scanner
+        # still holds its files (PermissionError).
+        for m in members:
+            if m != meta:
+                z.extract(m, runs_dir)
+        z.extract(meta, runs_dir)
     return dest
 
 

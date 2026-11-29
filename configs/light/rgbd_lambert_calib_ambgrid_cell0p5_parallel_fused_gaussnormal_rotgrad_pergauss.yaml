@@ -1,0 +1,17 @@
+# `_nograph` with the light model evaluated PER GAUSSIAN, then blended
+# (Light.shader.type colocated_per_gaussian, docs/DECISIONS.md D151): every
+# Gaussian gets one colour from the same components at its centre (Phi of its
+# angle off the light axis, 1/d^2 of its distance to the lamp, n . l with its
+# shortest axis, the ambient grid at its position), as DarkGS / NFL-BA shade.
+# The per-pixel shading still gives the losses' masks and penalties, so the
+# two arms differ only in the predicted image. FPS not comparable (one more
+# raster pass per render).
+#
+# Why: tools/verify/shading_order.py on the final map of the main model:
+# per pixel +1.6 dB overall, +3.5 dB at the cone edge, but 1.5x slower in
+# eager PyTorch. Effect on ATE unknown.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nograph.yaml"
+
+Light:
+  shader:
+    type: colocated_per_gaussian

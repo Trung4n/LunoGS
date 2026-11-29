@@ -72,7 +72,26 @@ def build_shader(config, params_data=None):
                 "The light model reads the sensor depth (normal source "
                 "sensor_depth_fd), which needs Dataset.sensor_type depth, got monocular"
             )
+    if getattr(shader, "gaussian_radiance", None) is not None:
+        _refuse_graphs_per_gaussian(config)
     return shader
+
+
+def _refuse_graphs_per_gaussian(config):
+    """The per-Gaussian shading order (D151) runs in render() only; the CUDA
+    graph paths shade the G-buffer themselves and would silently use the
+    per-pixel order."""
+    training = config.get("Training", {})
+    results = config.get("Results", {})
+    on = []
+    if training.get("cuda_graph_tracking"):
+        on.append("Training.cuda_graph_tracking")
+    for where, block in (("Training.cuda_graph_iteration", training.get("cuda_graph_iteration")),
+                         ("Results.color_refinement_graph", results.get("color_refinement_graph"))):
+        if isinstance(block, dict) and block.get("enabled"):
+            on.append(where)
+    if on:
+        raise ValueError(f"Light.shader.type colocated_per_gaussian needs the CUDA graphs off: {on}")
 
 
 _PROFILE_BOOTSTRAP_KEYS = ("sat_8bit", "min_cos_nl", "bin_deg", "min_pixels_per_bin", "grid_deg", "min_ramp_deg", "min_contrast")

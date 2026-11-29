@@ -394,3 +394,83 @@ class ColocatedShader:
         if penalties:
             out["light_map_penalty"] = penalties[0] if len(penalties) == 1 else penalties[0] + penalties[1]
         return out
+
+
+# Key of the per-Gaussian normals of the frame being tracked (utils/perf.
+# frame_constant), computed once per frame like the normal raster.
+GAUSSIAN_ORDER_NORMALS = ("gaussian_order", "normals")
+
+
+class ColocatedPerGaussianShader(ColocatedShader):
+    """The co-located light evaluated PER GAUSSIAN, then blended
+    (docs/DECISIONS.md D151): the comparison order of DarkGS / NFL-BA, for
+    the shading-order ablation. Every Gaussian evaluates the same components
+    as ColocatedShader at its centre (its angle off the light axis, its
+    distance to the lamp, n . l with its own normal = its shortest axis
+    facing the camera, the ambient at its world position) and gets one
+    linear colour; render() rasterizes those colours and uses them as the
+    predicted radiance (gaussian_radiance). The per-pixel shading still runs
+    on the G-buffer for everything else the losses read (valid pixels, the
+    n . l pixel weight, the ambient and normal penalties), so the two orders
+    differ only in the predicted image.
+
+    The colours depend on the pose through the Gaussians' camera-frame
+    positions; the rasterizer's pose gradient does not include that path
+    (it is the point of the comparison). In tracking (map frozen) the
+    normals are computed once per frame, as the normal raster is."""
+
+    def __init__(self, light_cfg, params_data):
+        super().__init__(light_cfg, params_data)
+        if self._ambient_maps:
+            raise ValueError("Light.shader.type colocated_per_gaussian does not support per-Gaussian ambient maps")
+        normals = getattr(self.cosine, "normals", None)
+        if normals is not None and not hasattr(normals, "frame_rasters"):
+            raise ValueError(
+                "Light.shader.type colocated_per_gaussian needs a normal per Gaussian: "
+                "cosine none, or lambert with normal_source shortest_axis"
+            )
+
+    def _gaussian_cosine(self, gaussians, camera, to_light):
+        normals = getattr(self.cosine, "normals", None)
+        if normals is None or not getattr(self.cosine, "active", True):
+            # cosine: none, or the Lambert warm-up: no n . l.
+            return torch.ones_like(to_light[:, 0])
+        from utils.perf import frame_constant, map_frozen
+
+        def build():
+            return normals.frame_rasters(gaussians, camera)[normals.KEY]()
+
+        if map_frozen(camera):
+            def frozen():
+                with torch.no_grad():
+                    return build()
+
+            n = frame_constant(camera, GAUSSIAN_ORDER_NORMALS, frozen)
+        else:
+            n = build()
+        return (n * to_light).sum(1).clamp_min(0.0)
+
+    def gaussian_radiance(self, gaussians, camera):
+        """(N,3) linear radiance of every Gaussian, the light model at its
+        centre."""
+        xyz = gaussians.get_xyz
+        dev, dt = xyz.device, xyz.dtype
+        R = camera.R.to(dev, dt)  # world -> camera
+        T = camera.T.to(dev, dt)
+        x_c = xyz @ R.T + T
+        t = on_device(self.t_CL, dev, dt)
+        axis = self._light_axis(dev, dt)
+        v = x_c - t
+        dist = v.norm(dim=1)
+        to_light = -v / dist[:, None]
+        cos_theta = (v * axis).sum(1) / dist
+        base = (self.angular(cos_theta) * self.falloff(dist) * self._gaussian_cosine(gaussians, camera, to_light))
+        base = base.view(-1, 1)  # (N,1): one column of an (H,W) map
+        k = on_device(self.intensity, dev, dt)
+        direct = k * base if k.dim() == 0 else k * base[None]  # as __call__: (N,1) or (3,N,1)
+        albedo = gaussians.get_albedo.T[:, :, None]            # (3,N,1)
+        if self._ambient_field:
+            radiance, _ = self.ambient(albedo, direct, xyz.detach().T[:, :, None])
+        else:
+            radiance = self.ambient(albedo, direct)
+        return radiance[:, :, 0].T

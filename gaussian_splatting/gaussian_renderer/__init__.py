@@ -369,7 +369,27 @@ def render(
             # replays shading + loss as one CUDA graph, D130).
             render_pkg["gbuffer"] = gbuffer
             return render_pkg
-        apply_shading(render_pkg, gbuffer, shader, viewpoint_camera)
+        # Shading order per Gaussian (D151): the light model gives every
+        # Gaussian one colour, rasterized as the predicted radiance; the
+        # per-pixel shading below still provides the losses' other maps.
+        radiance = None
+        gaussian_radiance = getattr(shader, "gaussian_radiance", None)
+        if gaussian_radiance is not None:
+            if mask is not None:
+                raise NotImplementedError("per-Gaussian shading with a Gaussian mask")
+            radiance = rasterizer(
+                means3D=means3D,
+                means2D=means2D,
+                shs=None,
+                colors_precomp=gaussian_radiance(pc, viewpoint_camera),
+                opacities=pc.get_opacity,
+                scales=scales,
+                rotations=rotations,
+                cov3D_precomp=cov3D_precomp,
+                theta=viewpoint_camera.cam_rot_delta,
+                rho=viewpoint_camera.cam_trans_delta,
+            )[0]
+        apply_shading(render_pkg, gbuffer, shader, viewpoint_camera, radiance=radiance)
     return render_pkg
 
 
@@ -377,12 +397,16 @@ def _detached(t):
     return None if t is None else t.detach()
 
 
-def apply_shading(render_pkg, gbuffer, shader, viewpoint_camera):
+def apply_shading(render_pkg, gbuffer, shader, viewpoint_camera, radiance=None):
     """Second half of render() with a shader: shades the G-buffer and fills
     radiance_linear, the shader's maps, albedo and the sRGB render into
-    render_pkg (in place, also returned)."""
+    render_pkg (in place, also returned). radiance: a predicted linear
+    radiance that replaces the shader's (per-Gaussian shading order, D151);
+    the shader's other maps are kept."""
     rendered_image = gbuffer["albedo"]
     shaded = shader(gbuffer, viewpoint_camera)
+    if radiance is not None:
+        shaded["radiance_linear"] = radiance
     radiance_linear = shaded["radiance_linear"]
     if radiance_linear.shape != rendered_image.shape:
         raise ValueError(

@@ -90,6 +90,12 @@ def _make_colocated(light_cfg, load_params):
     return ColocatedShader(light_cfg, load_params())
 
 
+def _make_colocated_per_gaussian(light_cfg, load_params):
+    from light_models.colocated import ColocatedPerGaussianShader
+
+    return ColocatedPerGaussianShader(light_cfg, load_params())
+
+
 # type name -> (factory, allowed keys of the Light.shader block besides
 # `type`). The factory gets the whole Light block (the colocated model reads
 # its components from it) and a zero-argument loader of the params file, so
@@ -97,6 +103,9 @@ def _make_colocated(light_cfg, load_params):
 _REGISTRY = {
     "identity": (_make_identity, frozenset()),
     "colocated": (_make_colocated, frozenset()),
+    # The same light model evaluated per Gaussian, then blended: the
+    # shading-order ablation (D151).
+    "colocated_per_gaussian": (_make_colocated_per_gaussian, frozenset()),
 }
 
 

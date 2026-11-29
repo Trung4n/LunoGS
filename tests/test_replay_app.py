@@ -248,6 +248,35 @@ def test_open_a_run_zip(tmp_path):
     assert not (tmp_path / "escape.txt").exists()
 
 
+def test_zip_extraction_needs_no_rename_and_writes_meta_last(tmp_path, monkeypatch):
+    import zipfile
+
+    from utils.record_zip import zip_run
+
+    zip_path = zip_run(str(rec._record(tmp_path / "r")), str(tmp_path / "zips"))
+    name = os.path.splitext(os.path.basename(zip_path))[0]
+    dest = tmp_path / "runs" / name
+    # an earlier extraction that stopped half way: no meta.json, a stale file
+    (dest / "record").mkdir(parents=True)
+    (dest / "stale.txt").write_text("x")
+
+    # On /mnt/<drive> Windows may refuse to rename a freshly extracted tree
+    # (PermissionError): the extraction must not depend on a rename.
+    def refuse(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(os, "replace", refuse)
+    monkeypatch.setattr(os, "rename", refuse)
+    order = []
+    extract = zipfile.ZipFile.extract
+    monkeypatch.setattr(zipfile.ZipFile, "extract",
+                        lambda self, m, path=None, pwd=None: (order.append(m), extract(self, m, path, pwd))[1])
+    assert ra.extract_run_zip(zip_path, str(tmp_path / "runs")) == str(dest)
+    assert order[-1] == f"{name}/record/meta.json" and len(order) == len(set(order))
+    assert (dest / "record" / "meta.json").is_file() and not (dest / "stale.txt").exists()
+    assert sorted(os.listdir(tmp_path / "runs")) == [name]
+
+
 def test_final_and_refined_maps_on_request(tmp_path):
     run_dir = rec._record(tmp_path / "r")
     maps = run_dir / "record" / "maps"
