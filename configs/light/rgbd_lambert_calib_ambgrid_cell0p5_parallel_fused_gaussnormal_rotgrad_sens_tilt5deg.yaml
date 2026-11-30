@@ -1,0 +1,7 @@
+# Main model with the calibrated light axis tilted by 5 deg about the camera x axis.
+# Chapter 4 run plan (docs/DECISIONS.md D152): sensitivity to calibration errors (value kept fixed).
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  pose:
+    R_CL: {perturb: {rotate_deg: 5.0, axis: [1.0, 0.0, 0.0]}}

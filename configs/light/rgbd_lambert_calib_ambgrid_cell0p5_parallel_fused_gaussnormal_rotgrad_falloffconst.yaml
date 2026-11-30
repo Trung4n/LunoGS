@@ -1,0 +1,9 @@
+# Main model without the 1/d^2 falloff: 1/distance^2 frozen at 2.36 m, the office0
+# value of D54 ((mean 1/d^2 in the cone)^-1/2).
+# Chapter 4 run plan (docs/DECISIONS.md D152): ablation, the falloff.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  falloff:
+    type: constant
+    distance: {source: value, value: 2.36, learnable: false}

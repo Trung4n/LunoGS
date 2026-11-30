@@ -1,0 +1,8 @@
+# Main model without the emission profile (Phi = 1 everywhere).
+# Chapter 4 run plan (docs/DECISIONS.md D152): ablation, the cone.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  angular:
+    _replace: true
+    type: uniform

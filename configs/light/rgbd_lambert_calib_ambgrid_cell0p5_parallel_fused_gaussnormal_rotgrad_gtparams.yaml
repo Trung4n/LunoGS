@@ -1,0 +1,17 @@
+# Main model with the lamp parameters fitted from the ground-truth passes
+# (light_params.json, D13): the 'answer known' reference, not a real calibration
+# (CLAUDE.md section 3). Ambient, normals and losses as the main model.
+# Chapter 4 run plan (docs/DECISIONS.md D152): lamp information levels.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  params_file: light_params.json
+  intensity: {_replace: true, source: params_file, key: intensity.K_estimated_step3, learnable: false}
+  pose:
+    t_CL: {_replace: true, source: params_file, key: t_CL_m.estimated_opencv, learnable: false}
+    R_CL: {_replace: true, source: params_file, key: R_CL.estimated, learnable: false}
+  angular:
+    _replace: true
+    type: blender_spot
+    half_angle_deg: {source: params_file, key: cone.half_angle_deg_estimated, learnable: false}
+    blend: {source: params_file, key: cone.blend_estimated, learnable: false}

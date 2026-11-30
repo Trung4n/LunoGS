@@ -1,0 +1,8 @@
+# Main model with the calibrated profile table stretched in angle (knots x 1.037; knot 0 stays
+# at 0): the edge centre of the calibrated cone (27 deg) moves out by 1 deg, a cone 1 deg wider.
+# Chapter 4 run plan (docs/DECISIONS.md D152): sensitivity to calibration errors (value kept fixed).
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  angular:
+    knots_deg: {perturb: {scale: 1.037}}

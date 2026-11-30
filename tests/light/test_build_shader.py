@@ -262,6 +262,23 @@ def test_light_config_set():
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nograph.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_pergauss.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nocos.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_ambconst.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_ambadd.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_uniformphi.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_falloffconst.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nosatmask.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nograph_affine.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_gtparams.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_selfcal.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_tilt5deg.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_tilt2deg.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_k_x120.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_tcl_y2cm.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_phi_p1deg.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_sens_phi_m1deg.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_learn_tilt5deg.yaml",
+        "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_learn_phi_p1deg.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p64_parallel_fused.yaml",
         "rgbd_lambert_calib_ambgrid_cell0p8_parallel_fused.yaml",
         "rgbd_lambert_calib_ambgrid_sparse.yaml",
@@ -285,6 +302,11 @@ def test_light_config_set():
     }
 
 
+_DISC_WITHOUT_GAUSSIAN_NORMALS = {
+    "rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nocos.yaml",
+}
+
+
 @pytest.mark.parametrize(
     "path", [p for p in LIGHT_CONFIGS if os.path.basename(p) not in _SETTINGS_ONLY]
 )
@@ -306,6 +328,11 @@ def test_every_light_config_resolves_and_builds(monkeypatch, path):
     from utils.scale_regularizer import read_scale_regularizer
 
     reg = read_scale_regularizer(cfg)
+    # Exception: the no-n.l ablation of the main model keeps its flat
+    # Gaussians so that only the cosine term changes (D152).
+    if os.path.basename(path) in _DISC_WITHOUT_GAUSSIAN_NORMALS:
+        assert reg.name == "disc" and not shader.uses_gaussian_normals()
+        return
     assert reg.name == ("disc" if shader.uses_gaussian_normals() else "isotropic")
 
 

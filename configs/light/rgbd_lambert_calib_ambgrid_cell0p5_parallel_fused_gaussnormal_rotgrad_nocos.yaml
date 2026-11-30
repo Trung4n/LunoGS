@@ -1,0 +1,12 @@
+# Main model (D150) without the n . l term (cosine: none); no n . l pixel weight.
+# Chapter 4 run plan (docs/DECISIONS.md D152): ablation, is the Lambert term needed.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad.yaml"
+
+Light:
+  cosine:
+    _replace: true
+    type: none
+LightTracking:
+  pixel_weight:
+    _replace: true
+    enabled: false

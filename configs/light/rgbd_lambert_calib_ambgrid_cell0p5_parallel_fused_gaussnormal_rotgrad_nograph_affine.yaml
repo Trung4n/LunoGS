@@ -1,0 +1,8 @@
+# _nograph with the per-frame exposure affine (a, b) of MonoGS back on. The CUDA
+# graph of the tracking iteration does not support it, so this arm is compared
+# with _nograph (two runs, D151).
+# Chapter 4 run plan (docs/DECISIONS.md D152): ablation, the exposure affine.
+inherit_from: "configs/light/rgbd_lambert_calib_ambgrid_cell0p5_parallel_fused_gaussnormal_rotgrad_nograph.yaml"
+
+LightTracking:
+  exposure_affine: true
