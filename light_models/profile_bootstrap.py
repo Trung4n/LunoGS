@@ -47,8 +47,12 @@ def radial_profile(observed_srgb, depth, camera, shader, p):
     h, w = z.shape
     points = pixel_rays(camera, h, w, device, dtype, 0.0) * z[None]  # sensor depth: offset 0 (D29)
     valid = z > 0
+    # The normals of the observed frame, as for the placement of new Gaussians:
+    # a normal source rendered from the map (shortest_axis, D149) has no map
+    # yet before the first Gaussian and uses its init source (D152).
+    placement = {"depth": z[None], "opacity": valid.to(dtype)[None], "pixel_offset": 0.0, "placement": True}
     with torch.no_grad():
-        normal, normal_ok = shader.cosine.normals(points, valid, {}, camera)
+        normal, normal_ok = shader.cosine.normals(points, valid, placement, camera)
         t = shader.t_CL.detach().to(device, dtype).view(3, 1, 1)
         axis = shader._light_axis(device, dtype).detach().view(3, 1, 1)
         v = points - t

@@ -161,6 +161,22 @@ def test_estimate_on_a_rendered_frame_finds_the_edge(half):
     assert fit.theta_in < fit.theta_out
 
 
+def test_estimate_with_map_normals_uses_their_init_source():
+    # shortest_axis (D149): no map yet at the first frame, the estimate reads
+    # the normals of the init source on the sensor depth (D152).
+    cosine = {"type": "lambert", "warmup_keyframes": 0,
+              "normal_source": {"type": "shortest_axis", "min_agreement": 0.5, "init_flatness": 0.1,
+                                "init": {"type": "sensor_depth_fd_edge", "stencil_px": 1,
+                                         "trusted_pixels_only": False},
+                                "supervision": None, "tracking_refresh_every": None,
+                                "raster_gradient": "rotation"}}
+    observed, depth, camera = wall_frame()
+    shader = build_shader(light(spline_block(), cosine=cosine, profile_bootstrap=dict(PARAMS)), {})
+    check_shader_supports_bootstrap(shader)
+    fit = estimate_cone(observed, depth, camera, shader, P)
+    assert fit.theta_out == pytest.approx(30.0, abs=1.5)
+
+
 def test_saturated_pixels_are_left_out():
     observed, depth, camera = wall_frame()
     shader = build_shader(light(spline_block(), profile_bootstrap=dict(PARAMS)), {})
